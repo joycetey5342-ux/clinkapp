@@ -1,0 +1,2281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Clink - Never Drink Alone</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+        }
+        
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Gradients */
+        .gradient-bg {
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%);
+        }
+        
+        .gradient-gold {
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 50%, #ffd700 100%);
+        }
+        
+        .gradient-card {
+            background: linear-gradient(180deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+        }
+        
+        /* Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .glass-dark {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(20px);
+        }
+        
+        /* Swipe Cards */
+        .card-container {
+            perspective: 1000px;
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .swipe-card {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 24px;
+            overflow: hidden;
+            background: #1a1a2e;
+            transform-origin: 50% 100%;
+            touch-action: none;
+            will-change: transform;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+        
+        .swipe-card.moving { transition: none; }
+        .swipe-card.reset { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .swipe-card.tossed-left {
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s;
+            transform: translateX(-120%) rotate(-30deg) !important;
+            opacity: 0;
+        }
+        .swipe-card.tossed-right {
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s;
+            transform: translateX(120%) rotate(30deg) !important;
+            opacity: 0;
+        }
+        .swipe-card.tossed-up {
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s;
+            transform: translateY(-120%) !important;
+            opacity: 0;
+        }
+        
+        /* Overlays */
+        .nope-overlay, .like-overlay, .super-overlay {
+            position: absolute;
+            top: 40px;
+            padding: 8px 20px;
+            border: 4px solid;
+            border-radius: 12px;
+            font-size: 36px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            opacity: 0;
+            transition: opacity 0.2s, transform 0.2s;
+            z-index: 10;
+            transform: rotate(0deg);
+        }
+        
+        .nope-overlay {
+            left: 30px;
+            border-color: #ff4444;
+            color: #ff4444;
+            transform: rotate(-15deg);
+        }
+        
+        .like-overlay {
+            right: 30px;
+            border-color: #4CAF50;
+            color: #4CAF50;
+            transform: rotate(15deg);
+        }
+        
+        .super-overlay {
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            border-color: #2196F3;
+            color: #2196F3;
+            font-size: 28px;
+            padding: 12px 24px;
+        }
+        
+        .super-overlay.show {
+            transform: translate(-50%, -50%) scale(1) rotate(-10deg);
+            opacity: 1;
+        }
+        
+        /* Photo Dots */
+        .photo-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.4);
+            transition: all 0.3s;
+        }
+        .photo-dot.active {
+            width: 24px;
+            border-radius: 4px;
+            background: #ffd700;
+        }
+        
+        /* Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(255, 215, 0, 0.6); }
+        }
+        
+        @keyframes slide-up {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        @keyframes match-pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .animate-float { animation: float 3s ease-in-out infinite; }
+        .animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+        .animate-slide-up { animation: slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .animate-match { animation: match-pulse 0.6s ease-in-out; }
+        
+        /* Button Press Effect */
+        .press-effect {
+            transition: transform 0.1s, opacity 0.2s;
+        }
+        .press-effect:active {
+            transform: scale(0.95);
+            opacity: 0.8;
+        }
+        
+        /* Toggle Switch */
+        .toggle {
+            width: 52px;
+            height: 32px;
+            border-radius: 16px;
+            background: rgba(255,255,255,0.2);
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .toggle.active {
+            background: #ffd700;
+        }
+        .toggle::after {
+            content: '';
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: white;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .toggle.active::after {
+            transform: translateX(20px);
+        }
+        
+        /* Explore Grid */
+        .explore-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+        }
+        
+        /* Story Ring */
+        .story-ring {
+            background: linear-gradient(45deg, #ffd700, #ff6b6b, #ffd700);
+            padding: 3px;
+            border-radius: 50%;
+            animation: rotate 3s linear infinite;
+        }
+        @keyframes rotate {
+            from { background-position: 0deg; }
+            to { background-position: 360deg; }
+        }
+        
+        /* Typing Indicator */
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #888;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+        
+        /* Modal Backdrop */
+        .modal-backdrop {
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px);
+        }
+        
+        /* Gradient Text */
+        .text-gradient {
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* Custom Scrollbar for Chat */
+        .chat-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .chat-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .chat-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+        }
+        
+        /* Badge */
+        .badge {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            color: #000;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+        
+        /* VIP Badge */
+        .vip-badge {
+            background: linear-gradient(135deg, #8b5cf6, #ec4899);
+            color: white;
+        }
+        
+        /* Online Indicator */
+        .online-dot {
+            width: 12px;
+            height: 12px;
+            background: #22c55e;
+            border-radius: 50%;
+            border: 2px solid #000;
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+        }
+        
+        /* Card Gradient */
+        .card-gradient {
+            background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.7) 30%, rgba(0,0,0,0.3) 60%, transparent 100%);
+        }
+    </style>
+</head>
+<body class="h-screen w-full bg-black">
+
+    <!-- App Container -->
+    <div id="app" class="w-full max-w-md mx-auto h-full bg-gradient-bg relative overflow-hidden">
+        
+        <!-- ================= ONBOARDING ================= -->
+        <div id="onboarding" class="absolute inset-0 z-50 bg-gradient-to-b from-[#1a1a2e] to-[#0f0f23]">
+            
+            <!-- Step 1: Welcome -->
+            <div id="onboard-1" class="onboard-step h-full flex flex-col items-center justify-center p-8">
+                <div class="w-32 h-32 rounded-3xl gradient-gold flex items-center justify-center mb-8 animate-float shadow-2xl">
+                    <i class="fa-solid fa-champagne-glasses text-5xl text-black"></i>
+                </div>
+                <h1 class="text-6xl font-bold text-white mb-4 tracking-tight">Clink</h1>
+                <p class="text-xl text-gray-400 mb-12 text-center">Never drink alone in Singapore</p>
+                <button onclick="app.nextOnboard()" class="w-full gradient-gold text-black font-bold py-4 rounded-2xl text-lg press-effect shadow-lg">
+                    Get Started
+                </button>
+                <p class="mt-6 text-gray-500 text-sm">By continuing, you agree to our Terms & Privacy Policy</p>
+            </div>
+
+            <!-- Step 2: How It Works -->
+            <div id="onboard-2" class="onboard-step h-full hidden flex-col p-6">
+                <div class="flex justify-end pt-4">
+                    <button onclick="app.skipOnboard()" class="text-gray-400 font-medium">Skip</button>
+                </div>
+                
+                <h2 class="text-3xl font-bold text-white mb-8 mt-4">How it works</h2>
+                
+                <div class="space-y-6 flex-1">
+                    <div class="flex gap-4 items-start p-4 rounded-2xl glass">
+                        <div class="w-14 h-14 rounded-2xl gradient-gold flex items-center justify-center text-black text-2xl shrink-0">
+                            <i class="fa-solid fa-map-location-dot"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-white mb-1">Check In</h3>
+                            <p class="text-gray-400">Find your venue and let others know you're there tonight</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-4 items-start p-4 rounded-2xl glass">
+                        <div class="w-14 h-14 rounded-2xl gradient-gold flex items-center justify-center text-black text-2xl shrink-0">
+                            <i class="fa-solid fa-heart"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-white mb-1">Match</h3>
+                            <p class="text-gray-400">Swipe through people at the same venue. Mutual match? Start chatting.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-4 items-start p-4 rounded-2xl glass">
+                        <div class="w-14 h-14 rounded-2xl gradient-gold flex items-center justify-center text-black text-2xl shrink-0">
+                            <i class="fa-solid fa-martini-glass-citrus"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-white mb-1">Meet IRL</h3>
+                            <p class="text-gray-400">Grab a drink together. Real connections, no ghosting.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="app.nextOnboard()" class="w-full gradient-gold text-black font-bold py-4 rounded-2xl text-lg press-effect mb-6">
+                    Next
+                </button>
+            </div>
+
+            <!-- Step 3: Profile Setup -->
+            <div id="onboard-3" class="onboard-step h-full hidden flex-col p-6 overflow-y-auto hide-scrollbar">
+                <div class="flex items-center gap-4 mb-6 pt-4">
+                    <div class="flex-1 h-2 bg-gray-800 rounded-full overflow-hidden">
+                        <div class="h-full gradient-gold w-1/3 transition-all duration-500"></div>
+                    </div>
+                    <span class="text-gray-400 text-sm font-medium">1/3</span>
+                </div>
+                
+                <h2 class="text-3xl font-bold text-white mb-2">Create your profile</h2>
+                <p class="text-gray-400 mb-6">Add photos and tell us about yourself</p>
+                
+                <!-- Photo Upload -->
+                <div class="grid grid-cols-3 gap-3 mb-6">
+                    <div class="aspect-square rounded-2xl border-2 border-dashed border-yellow-500/50 bg-gray-900/50 flex items-center justify-center relative overflow-hidden cursor-pointer active:scale-95 transition-transform" onclick="document.getElementById('photo1').click()">
+                        <img id="preview-1" class="absolute inset-0 w-full h-full object-cover hidden">
+                        <div id="upload-1" class="text-center">
+                            <i class="fa-solid fa-camera text-2xl text-yellow-500 mb-1"></i>
+                            <p class="text-xs text-gray-500">Main</p>
+                        </div>
+                        <input type="file" id="photo1" class="hidden" accept="image/*" onchange="app.previewPhoto(this, 1)">
+                    </div>
+                    <div class="aspect-square rounded-2xl border-2 border-dashed border-gray-700 bg-gray-900/50 flex items-center justify-center cursor-pointer active:scale-95 transition-transform" onclick="document.getElementById('photo2').click()">
+                        <img id="preview-2" class="absolute inset-0 w-full h-full object-cover hidden">
+                        <i id="icon-2" class="fa-solid fa-plus text-2xl text-gray-600"></i>
+                        <input type="file" id="photo2" class="hidden" accept="image/*" onchange="app.previewPhoto(this, 2)">
+                    </div>
+                    <div class="aspect-square rounded-2xl border-2 border-dashed border-gray-700 bg-gray-900/50 flex items-center justify-center cursor-pointer active:scale-95 transition-transform" onclick="document.getElementById('photo3').click()">
+                        <img id="preview-3" class="absolute inset-0 w-full h-full object-cover hidden">
+                        <i id="icon-3" class="fa-solid fa-plus text-2xl text-gray-600"></i>
+                        <input type="file" id="photo3" class="hidden" accept="image/*" onchange="app.previewPhoto(this, 3)">
+                    </div>
+                </div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-gray-400 text-sm mb-2 block">Name</label>
+                        <input type="text" id="setup-name" placeholder="Your name" class="w-full bg-gray-900/50 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-600 outline-none focus:border-yellow-500 transition-colors">
+                    </div>
+                    
+                    <div>
+                        <label class="text-gray-400 text-sm mb-2 block">Age</label>
+                        <input type="number" id="setup-age" placeholder="25" class="w-full bg-gray-900/50 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-600 outline-none focus:border-yellow-500 transition-colors">
+                    </div>
+                    
+                    <div>
+                        <label class="text-gray-400 text-sm mb-2 block">Bio</label>
+                        <textarea id="setup-bio" placeholder="Tell us about yourself..." rows="3" class="w-full bg-gray-900/50 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-600 outline-none focus:border-yellow-500 transition-colors resize-none"></textarea>
+                    </div>
+                    
+                    <div>
+                        <label class="text-gray-400 text-sm mb-2 block">Vibe Tags (Select up to 3)</label>
+                        <div class="flex flex-wrap gap-2" id="vibe-tags">
+                            <span class="tag-item px-4 py-2 rounded-full bg-gray-900 border border-gray-700 text-gray-400 text-sm cursor-pointer transition-all" onclick="app.toggleTag(this)">Party Animal</span>
+                            <span class="tag-item px-4 py-2 rounded-full bg-gray-900 border border-gray-700 text-gray-400 text-sm cursor-pointer transition-all" onclick="app.toggleTag(this)">Chill Vibes</span>
+                            <span class="tag-item px-4 py-2 rounded-full bg-gray-900 border border-gray-700 text-gray-400 text-sm cursor-pointer transition-all" onclick="app.toggleTag(this)">Whiskey Lover</span>
+                            <span class="tag-item px-4 py-2 rounded-full bg-gray-900 border border-gray-700 text-gray-400 text-sm cursor-pointer transition-all" onclick="app.toggleTag(this)">Wine Enthusiast</span>
+                            <span class="tag-item px-4 py-2 rounded-full bg-gray-900 border border-gray-700 text-gray-400 text-sm cursor-pointer transition-all" onclick="app.toggleTag(this)">Cocktail Snob</span>
+                            <span class="tag-item px-4 py-2 rounded-full bg-gray-900 border border-gray-700 text-gray-400 text-sm cursor-pointer transition-all" onclick="app.toggleTag(this)">Beer Geek</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="app.nextOnboard()" class="w-full gradient-gold text-black font-bold py-4 rounded-2xl text-lg press-effect mt-8 mb-6">
+                    Continue
+                </button>
+            </div>
+
+            <!-- Step 4: Verification -->
+            <div id="onboard-4" class="onboard-step h-full hidden flex-col p-6">
+                <div class="flex items-center gap-4 mb-6 pt-4">
+                    <div class="flex-1 h-2 bg-gray-800 rounded-full overflow-hidden">
+                        <div class="h-full gradient-gold w-2/3 transition-all duration-500"></div>
+                    </div>
+                    <span class="text-gray-400 text-sm font-medium">2/3</span>
+                </div>
+                
+                <h2 class="text-3xl font-bold text-white mb-2">Safety first</h2>
+                <p class="text-gray-400 mb-8">Verify your identity to keep our community safe</p>
+                
+                <div class="space-y-4 flex-1">
+                    <div class="glass rounded-2xl p-5 border border-green-500/30">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center text-green-400 text-xl">
+                                <i class="fa-solid fa-mobile-screen-button"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="text-white font-bold text-lg">Phone Verified</h4>
+                                <p class="text-green-400 text-sm">+65 •••• 5678</p>
+                            </div>
+                            <i class="fa-solid fa-check-circle text-green-400 text-2xl"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="glass rounded-2xl p-5 border border-gray-700">
+                        <div class="flex items-center gap-4 mb-4">
+                            <div class="w-12 h-12 rounded-full bg-gray-800 flex items-center justify-center text-gray-400 text-xl">
+                                <i class="fa-solid fa-face-viewfinder"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="text-white font-bold text-lg">Facial Verification</h4>
+                                <p class="text-gray-500 text-sm">Required for matching</p>
+                            </div>
+                        </div>
+                        <button onclick="app.startFaceVerification()" class="w-full bg-gray-800 hover:bg-gray-700 text-white py-3 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-camera"></i>
+                            Start Verification
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 5: First Check-in -->
+            <div id="onboard-5" class="onboard-step h-full hidden flex-col p-6">
+                <div class="flex items-center gap-4 mb-6 pt-4">
+                    <div class="flex-1 h-2 bg-gray-800 rounded-full overflow-hidden">
+                        <div class="h-full gradient-gold w-full transition-all duration-500"></div>
+                    </div>
+                    <span class="text-gray-400 text-sm font-medium">3/3</span>
+                </div>
+                
+                <h2 class="text-3xl font-bold text-white mb-2">Check in to unlock</h2>
+                <p class="text-gray-400 mb-6">Select where you're going tonight</p>
+                
+                <div class="bg-gradient-to-r from-yellow-500/20 to-transparent border border-yellow-500/30 rounded-2xl p-4 mb-6">
+                    <div class="flex items-center gap-2 text-yellow-400 font-bold mb-1">
+                        <i class="fa-solid fa-gift"></i>
+                        <span>First 3 matches free!</span>
+                    </div>
+                    <p class="text-gray-400 text-sm">Then $19.99/month for unlimited swipes</p>
+                </div>
+                
+                <div class="flex-1 space-y-3 overflow-y-auto hide-scrollbar">
+                    <div onclick="app.completeOnboard('Zouk')" class="glass rounded-2xl p-4 border border-gray-700 active:border-yellow-500 cursor-pointer press-effect">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-white font-bold text-xl">Z</div>
+                            <div class="flex-1">
+                                <h4 class="text-white font-bold">Zouk Singapore</h4>
+                                <p class="text-gray-400 text-sm">Clarke Quay • 42 here now</p>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-gray-600"></i>
+                        </div>
+                    </div>
+                    
+                    <div onclick="app.completeOnboard('Marquee')" class="glass rounded-2xl p-4 border border-gray-700 active:border-yellow-500 cursor-pointer press-effect">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-pink-600 to-rose-600 flex items-center justify-center text-white font-bold text-xl">M</div>
+                            <div class="flex-1">
+                                <h4 class="text-white font-bold">Marquee</h4>
+                                <p class="text-gray-400 text-sm">Marina Bay Sands • 38 here now</p>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-gray-600"></i>
+                        </div>
+                    </div>
+                    
+                    <div onclick="app.completeOnboard('Atlas')" class="glass rounded-2xl p-4 border border-gray-700 active:border-yellow-500 cursor-pointer press-effect">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-600 to-orange-600 flex items-center justify-center text-white font-bold text-xl">A</div>
+                            <div class="flex-1">
+                                <h4 class="text-white font-bold">Atlas Bar</h4>
+                                <p class="text-gray-400 text-sm">Bugis • 15 here now</p>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-gray-600"></i>
+                        </div>
+                    </div>
+                    
+                    <div onclick="app.completeOnboard('Lulu\'s')" class="glass rounded-2xl p-4 border border-gray-700 active:border-yellow-500 cursor-pointer press-effect">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-red-600 to-pink-600 flex items-center justify-center text-white font-bold text-xl">L</div>
+                            <div class="flex-1">
+                                <h4 class="text-white font-bold">Lulu's Lounge</h4>
+                                <p class="text-gray-400 text-sm">Keong Saik • 23 here now</p>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-gray-600"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= FACE VERIFICATION MODAL ================= -->
+        <div id="face-verify-modal" class="absolute inset-0 z-[60] bg-black hidden flex-col">
+            <div class="flex-1 relative flex items-center justify-center">
+                <div class="absolute inset-0 bg-gradient-to-b from-gray-900 to-black"></div>
+                
+                <!-- Face Oval -->
+                <div class="relative z-10 w-72 h-96 border-2 border-white/30 rounded-[4rem] flex items-center justify-center">
+                    <div id="face-scan-line" class="absolute w-full h-0.5 bg-yellow-400 shadow-[0_0_10px_rgba(255,215,0,0.8)] hidden"></div>
+                    <div class="text-center">
+                        <i class="fa-solid fa-face-smile text-6xl text-white/20 mb-4"></i>
+                        <p id="verify-instruction" class="text-white text-lg font-medium">Center your face</p>
+                    </div>
+                </div>
+                
+                <!-- Corner Markers -->
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-[26rem] pointer-events-none">
+                    <div class="absolute top-0 left-0 w-8 h-8 border-l-4 border-t-4 border-yellow-500 rounded-tl-3xl"></div>
+                    <div class="absolute top-0 right-0 w-8 h-8 border-r-4 border-t-4 border-yellow-500 rounded-tr-3xl"></div>
+                    <div class="absolute bottom-0 left-0 w-8 h-8 border-l-4 border-b-4 border-yellow-500 rounded-bl-3xl"></div>
+                    <div class="absolute bottom-0 right-0 w-8 h-8 border-r-4 border-b-4 border-yellow-500 rounded-br-3xl"></div>
+                </div>
+            </div>
+            
+            <div class="p-6 pb-10">
+                <div class="flex justify-center mb-6">
+                    <button id="capture-btn" onclick="app.captureFace()" class="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center press-effect">
+                        <div class="w-14 h-14 bg-white rounded-full"></div>
+                    </button>
+                </div>
+                <p class="text-center text-gray-500 text-sm">This is a liveness check. Don't use photos.</p>
+            </div>
+            
+            <!-- Processing Overlay -->
+            <div id="verify-processing" class="absolute inset-0 bg-black/95 hidden flex-col items-center justify-center">
+                <div class="w-20 h-20 border-4 border-gray-800 border-t-yellow-500 rounded-full animate-spin mb-6"></div>
+                <h3 class="text-2xl font-bold text-white mb-2">Analyzing...</h3>
+                <p class="text-gray-400">Comparing facial geometry</p>
+            </div>
+        </div>
+
+        <!-- ================= MAIN APP ================= -->
+        <div id="main-app" class="h-full flex flex-col hidden opacity-0 transition-opacity duration-500">
+            
+            <!-- Header -->
+            <header class="px-4 py-3 flex justify-between items-center glass border-b-0 z-20">
+                <div class="flex items-center gap-2">
+                    <div class="w-10 h-10 rounded-xl gradient-gold flex items-center justify-center">
+                        <i class="fa-solid fa-champagne-glasses text-black text-lg"></i>
+                    </div>
+                    <span class="font-bold text-xl tracking-tight text-white">Clink</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="app.showSafety()" class="w-10 h-10 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:text-red-400 transition-colors">
+                        <i class="fa-solid fa-shield-heart"></i>
+                    </button>
+                    <button onclick="app.showNotifications()" class="w-10 h-10 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:text-white transition-colors relative">
+                        <i class="fa-solid fa-bell"></i>
+                        <span class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Active Check-in Banner -->
+            <div id="checkin-banner" class="hidden mx-4 mt-2 glass rounded-xl p-3 border border-yellow-500/30">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-yellow-500/20 flex items-center justify-center text-yellow-500">
+                            <i class="fa-solid fa-location-dot"></i>
+                        </div>
+                        <div>
+                            <p class="text-white font-bold text-sm">At <span id="banner-venue">Zouk</span></p>
+                            <p class="text-gray-400 text-xs">Since 9:30 PM • <span id="match-count">12</span> matches</p>
+                        </div>
+                    </div>
+                    <button onclick="app.initiateCheckout()" class="text-red-400 text-sm font-semibold px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 transition-colors">
+                        Check Out
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Content Area -->
+            <main class="flex-1 relative overflow-hidden">
+                
+                <!-- VIEW: VENUES -->
+                <div id="view-venues" class="view-section absolute inset-0 overflow-y-auto hide-scrollbar">
+                    <!-- Map -->
+                    <div class="relative h-[50vh] bg-[#0a0a1a] overflow-hidden">
+                        <!-- Grid Pattern -->
+                        <div class="absolute inset-0 opacity-30" style="background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px); background-size: 40px 40px;"></div>
+                        
+                        <!-- Roads -->
+                        <svg class="absolute inset-0 w-full h-full">
+                            <line x1="0" y1="25%" x2="100%" y2="35%" stroke="#1a1a3e" stroke-width="12"/>
+                            <line x1="30%" y1="0" x2="35%" y2="100%" stroke="#1a1a3e" stroke-width="8"/>
+                            <line x1="70%" y1="0" x2="75%" y2="100%" stroke="#1a1a3e" stroke-width="10"/>
+                            <line x1="0" y1="70%" x2="100%" y2="60%" stroke="#1a1a3e" stroke-width="14"/>
+                        </svg>
+                        
+                        <!-- Markers -->
+                        <div class="absolute top-[30%] left-[30%] cursor-pointer group" onclick="app.selectVenue('Zouk')">
+                            <div class="relative">
+                                <div class="w-4 h-4 bg-yellow-500 rounded-full animate-ping absolute"></div>
+                                <div class="w-4 h-4 bg-yellow-500 rounded-full relative shadow-lg shadow-yellow-500/50"></div>
+                                <div class="absolute top-6 left-1/2 -translate-x-1/2 glass px-3 py-1.5 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all">
+                                    <p class="text-white font-bold text-xs">Zouk</p>
+                                    <p class="text-yellow-400 text-[10px]">42 here</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="absolute top-[40%] left-[70%] cursor-pointer group" onclick="app.selectVenue('Marquee')">
+                            <div class="relative">
+                                <div class="w-4 h-4 bg-yellow-500 rounded-full animate-ping absolute"></div>
+                                <div class="w-4 h-4 bg-yellow-500 rounded-full relative shadow-lg shadow-yellow-500/50"></div>
+                                <div class="absolute top-6 left-1/2 -translate-x-1/2 glass px-3 py-1.5 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all">
+                                    <p class="text-white font-bold text-xs">Marquee</p>
+                                    <p class="text-yellow-400 text-[10px]">38 here</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="absolute top-[65%] left-[45%] cursor-pointer group" onclick="app.selectVenue('Atlas')">
+                            <div class="relative">
+                                <div class="w-4 h-4 bg-yellow-500 rounded-full animate-ping absolute"></div>
+                                <div class="w-4 h-4 bg-yellow-500 rounded-full relative shadow-lg shadow-yellow-500/50"></div>
+                                <div class="absolute top-6 left-1/2 -translate-x-1/2 glass px-3 py-1.5 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all">
+                                    <p class="text-white font-bold text-xs">Atlas</p>
+                                    <p class="text-yellow-400 text-[10px]">15 here</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- User Location -->
+                        <div class="absolute top-[35%] left-[50%]">
+                            <div class="w-6 h-6 bg-blue-500 rounded-full border-4 border-black shadow-lg shadow-blue-500/50"></div>
+                            <div class="w-20 h-20 bg-blue-500/20 rounded-full absolute -top-7 -left-7 animate-pulse"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Venue List -->
+                    <div class="px-4 py-4 space-y-3 pb-24">
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="text-white font-bold">Nearby Venues</h3>
+                            <button class="text-yellow-500 text-sm">View All</button>
+                        </div>
+                        
+                        <div onclick="app.selectVenue('Zouk')" class="glass rounded-2xl p-4 border border-gray-800 active:border-yellow-500/50 cursor-pointer press-effect">
+                            <div class="flex gap-4">
+                                <div class="w-24 h-24 rounded-xl bg-gradient-to-br from-purple-600 via-blue-600 to-purple-800 flex-shrink-0 flex items-center justify-center">
+                                    <span class="text-3xl font-bold text-white">Z</span>
+                                </div>
+                                <div class="flex-1 flex flex-col justify-center">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <h4 class="text-white font-bold text-lg">Zouk Singapore</h4>
+                                            <p class="text-gray-400 text-sm">Clarke Quay • 0.8km</p>
+                                        </div>
+                                        <span class="px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded-full border border-green-500/30">Live</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 mt-3">
+                                        <div class="flex -space-x-2">
+                                            <img class="w-7 h-7 rounded-full border-2 border-[#1a1a2e]" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100">
+                                            <img class="w-7 h-7 rounded-full border-2 border-[#1a1a2e]" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100">
+                                            <img class="w-7 h-7 rounded-full border-2 border-[#1a1a2e]" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100">
+                                        </div>
+                                        <span class="text-gray-400 text-xs">+42 here now</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div onclick="app.selectVenue('Marquee')" class="glass rounded-2xl p-4 border border-gray-800 active:border-yellow-500/50 cursor-pointer press-effect">
+                            <div class="flex gap-4">
+                                <div class="w-24 h-24 rounded-xl bg-gradient-to-br from-pink-600 via-rose-600 to-red-800 flex-shrink-0 flex items-center justify-center">
+                                    <span class="text-3xl font-bold text-white">M</span>
+                                </div>
+                                <div class="flex-1 flex flex-col justify-center">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <h4 class="text-white font-bold text-lg">Marquee</h4>
+                                            <p class="text-gray-400 text-sm">Marina Bay Sands • 1.5km</p>
+                                        </div>
+                                        <span class="px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded-full border border-green-500/30">Live</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 mt-3">
+                                        <div class="flex -space-x-2">
+                                            <img class="w-7 h-7 rounded-full border-2 border-[#1a1a2e]" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100">
+                                            <img class="w-7 h-7 rounded-full border-2 border-[#1a1a2e]" src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100">
+                                        </div>
+                                        <span class="text-gray-400 text-xs">+38 here now</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: MATCHES (SWIPE) -->
+                <div id="view-matches" class="view-section absolute inset-0 hidden flex-col">
+                    <!-- Filter -->
+                    <div class="px-4 py-3 flex items-center justify-between">
+                        <div class="flex gap-2 overflow-x-auto hide-scrollbar">
+                            <button class="px-4 py-2 rounded-full gradient-gold text-black text-sm font-bold whitespace-nowrap" id="filter-venue">At Zouk</button>
+                            <button class="px-4 py-2 rounded-full glass text-gray-400 text-sm border border-gray-700 whitespace-nowrap">All Venues</button>
+                        </div>
+                        <button onclick="app.undoSwipe()" id="undo-btn" class="w-10 h-10 rounded-full glass flex items-center justify-center text-gray-600 opacity-50" disabled>
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Card Stack -->
+                    <div class="flex-1 relative px-4 py-2" id="card-stack">
+                        <!-- Cards injected by JS -->
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="px-8 pb-8 pt-2">
+                        <div class="flex justify-center items-center gap-6">
+                            <button onclick="app.swipe('left')" class="w-16 h-16 rounded-full glass border border-gray-700 text-red-500 text-2xl shadow-lg flex items-center justify-center press-effect hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                            <button onclick="app.swipe('super')" class="w-12 h-12 rounded-full glass border border-gray-700 text-blue-400 text-lg shadow-lg flex items-center justify-center press-effect hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-star"></i>
+                            </button>
+                            <button onclick="app.swipe('right')" class="w-16 h-16 rounded-full gradient-gold text-black text-2xl shadow-xl shadow-yellow-500/20 flex items-center justify-center press-effect hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-heart"></i>
+                            </button>
+                        </div>
+                        <p class="text-center text-gray-500 text-xs mt-4">
+                            <i class="fa-solid fa-bolt text-yellow-500 mr-1"></i>
+                            <span id="swipes-left">5</span> free swipes left
+                        </p>
+                    </div>
+                </div>
+
+                <!-- VIEW: MESSAGES LIST -->
+                <div id="view-messages" class="view-section absolute inset-0 hidden overflow-y-auto hide-scrollbar p-4 pb-24">
+                    <h2 class="text-2xl font-bold text-white mb-4">Messages</h2>
+                    
+                    <!-- New Matches -->
+                    <div class="mb-6">
+                        <h3 class="text-gray-500 text-sm font-medium mb-3 uppercase tracking-wider">New Matches</h3>
+                        <div class="flex gap-4 overflow-x-auto hide-scrollbar pb-2" id="new-matches">
+                            <!-- Injected by JS -->
+                        </div>
+                    </div>
+                    
+                    <!-- Conversations -->
+                    <div>
+                        <h3 class="text-gray-500 text-sm font-medium mb-3 uppercase tracking-wider">Messages</h3>
+                        <div class="space-y-2" id="conversations-list">
+                            <!-- Injected by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: EVENTS -->
+                <div id="view-events" class="view-section absolute inset-0 hidden overflow-y-auto hide-scrollbar p-4 pb-24">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold text-white">Events</h2>
+                        <button class="text-yellow-500 text-sm font-medium">My Tickets</button>
+                    </div>
+                    
+                    <div class="space-y-4" id="events-list">
+                        <!-- Event Card 1 -->
+                        <div class="glass rounded-2xl overflow-hidden border border-gray-800">
+                            <div class="h-48 relative">
+                                <img src="https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=600" class="w-full h-full object-cover">
+                                <div class="absolute top-3 left-3">
+                                    <span class="px-3 py-1 bg-yellow-500 text-black text-xs font-bold rounded-full">Featured</span>
+                                </div>
+                                <div class="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-black to-transparent"></div>
+                            </div>
+                            <div class="p-4">
+                                <div class="flex justify-between items-start mb-2">
+                                    <div>
+                                        <h3 class="text-lg font-bold text-white">Whiskey Tasting: Highlands</h3>
+                                        <p class="text-gray-400 text-sm">The Cooperage • Sat, 8:00 PM</p>
+                                    </div>
+                                    <span class="text-yellow-500 font-bold text-lg">$45</span>
+                                </div>
+                                <p class="text-gray-500 text-sm mb-4">Join us for an exclusive tasting of rare Highland single malts. Limited to 20 people.</p>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex -space-x-2">
+                                        <img class="w-8 h-8 rounded-full border-2 border-[#1a1a2e]" src="https://randomuser.me/api/portraits/men/32.jpg">
+                                        <img class="w-8 h-8 rounded-full border-2 border-[#1a1a2e]" src="https://randomuser.me/api/portraits/women/44.jpg">
+                                        <div class="w-8 h-8 rounded-full border-2 border-[#1a1a2e] bg-gray-800 flex items-center justify-center text-xs text-white">+8</div>
+                                    </div>
+                                    <button onclick="app.bookEvent('Whiskey Tasting')" class="px-6 py-2 bg-yellow-500 text-black font-bold rounded-full text-sm press-effect">
+                                        Book Now
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Event Card 2 -->
+                        <div class="glass rounded-2xl overflow-hidden border border-gray-800">
+                            <div class="h-48 relative">
+                                <img src="https://images.unsplash.com/photo-1575444758702-4a6b9222336e?w=600" class="w-full h-full object-cover">
+                                <div class="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-black to-transparent"></div>
+                            </div>
+                            <div class="p-4">
+                                <div class="flex justify-between items-start mb-2">
+                                    <div>
+                                        <h3 class="text-lg font-bold text-white">Clarke Quay Pub Crawl</h3>
+                                        <p class="text-gray-400 text-sm">Meeting: MRT Exit E • Fri, 9:00 PM</p>
+                                    </div>
+                                    <span class="text-yellow-500 font-bold text-lg">$25</span>
+                                </div>
+                                <p class="text-gray-500 text-sm mb-4">Explore 5 bars in one night! Free shots at each stop.</p>
+                                <button onclick="app.bookEvent('Pub Crawl')" class="w-full py-3 bg-gray-800 hover:bg-gray-700 text-white font-bold rounded-xl press-effect transition-colors">
+                                    Join Group
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: EXPLORE -->
+                <div id="view-explore" class="view-section absolute inset-0 hidden flex-col">
+                    <div class="sticky top-0 z-10 glass border-b-0 px-4 py-3 flex justify-between items-center">
+                        <h2 class="text-xl font-bold text-white">Explore</h2>
+                        <button onclick="app.openCamera()" class="w-10 h-10 rounded-full gradient-gold text-black flex items-center justify-center press-effect">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="flex-1 overflow-y-auto hide-scrollbar">
+                        <div class="explore-grid" id="explore-grid">
+                            <!-- Grid items injected by JS -->
+                        </div>
+                        
+                        <!-- Empty State -->
+                        <div id="explore-empty" class="hidden h-full flex flex-col items-center justify-center p-8 text-center min-h-[60vh]">
+                            <div class="w-24 h-24 rounded-full glass flex items-center justify-center text-gray-600 text-4xl mb-6">
+                                <i class="fa-solid fa-camera"></i>
+                            </div>
+                            <h3 class="text-white font-bold text-xl mb-2">Be the first!</h3>
+                            <p class="text-gray-500 mb-6">Share your night and see what others are up to at your venue.</p>
+                            <button onclick="app.openCamera()" class="gradient-gold text-black px-8 py-3 rounded-full font-bold press-effect">
+                                Add to Explore
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: PROFILE -->
+                <div id="view-profile" class="view-section absolute inset-0 hidden overflow-y-auto hide-scrollbar pb-24">
+                    <!-- Cover -->
+                    <div class="relative h-40 bg-gradient-to-r from-purple-900 via-blue-900 to-indigo-900">
+                        <div class="absolute inset-0 bg-black/30"></div>
+                        <button onclick="app.showSettings()" class="absolute top-4 right-4 w-10 h-10 rounded-full glass flex items-center justify-center text-white press-effect">
+                            <i class="fa-solid fa-gear"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Profile Info -->
+                    <div class="px-5 -mt-16 mb-6">
+                        <div class="relative inline-block">
+                            <div class="story-ring p-1">
+                                <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200" class="w-28 h-28 rounded-full object-cover border-4 border-[#1a1a2e]">
+                            </div>
+                            <div class="absolute bottom-1 right-1 w-8 h-8 bg-green-500 rounded-full border-4 border-[#1a1a2e] flex items-center justify-center">
+                                <i class="fa-solid fa-check text-white text-xs"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-4 flex items-center gap-3">
+                            <h2 class="text-3xl font-bold text-white">Alex, 28</h2>
+                            <span class="badge">REGULAR</span>
+                        </div>
+                        
+                        <p class="text-gray-400 mt-1 flex items-center gap-2">
+                            <i class="fa-solid fa-briefcase text-sm"></i> Product Designer
+                        </p>
+                        <p class="text-gray-400 flex items-center gap-2">
+                            <i class="fa-solid fa-location-dot text-sm"></i> Tiong Bahru
+                        </p>
+                        
+                        <div class="flex flex-wrap gap-2 mt-4">
+                            <span class="px-3 py-1.5 rounded-full bg-yellow-500/20 text-yellow-500 text-sm border border-yellow-500/30">Cocktail Lover</span>
+                            <span class="px-3 py-1.5 rounded-full bg-yellow-500/20 text-yellow-500 text-sm border border-yellow-500/30">Weekend Warrior</span>
+                            <span class="px-3 py-1.5 rounded-full bg-purple-500/20 text-purple-400 text-sm border border-purple-500/30">Whiskey Snob</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Stats -->
+                    <div class="px-5 grid grid-cols-3 gap-3 mb-6">
+                        <div class="glass rounded-xl p-4 text-center border border-gray-800">
+                            <p class="text-2xl font-bold text-white">12</p>
+                            <p class="text-xs text-gray-500 uppercase tracking-wider mt-1">Check-ins</p>
+                        </div>
+                        <div class="glass rounded-xl p-4 text-center border border-gray-800">
+                            <p class="text-2xl font-bold text-white">8</p>
+                            <p class="text-xs text-gray-500 uppercase tracking-wider mt-1">Matches</p>
+                        </div>
+                        <div class="glass rounded-xl p-4 text-center border border-gray-800">
+                            <p class="text-2xl font-bold text-yellow-500">4.9</p>
+                            <p class="text-xs text-gray-500 uppercase tracking-wider mt-1">Rating</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Menu -->
+                    <div class="px-5 space-y-3">
+                        <div onclick="app.showPremium()" class="glass rounded-xl p-4 border border-yellow-500/30 flex items-center justify-between press-effect cursor-pointer">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-full bg-yellow-500/20 flex items-center justify-center text-yellow-500 text-xl">
+                                    <i class="fa-solid fa-crown"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-white font-bold">Clink Premium</h4>
+                                    <p class="text-yellow-500 text-sm">Unlimited swipes & more</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-gray-600"></i>
+                        </div>
+                        
+                        <div onclick="app.showVerificationStatus()" class="glass rounded-xl p-4 border border-gray-800 flex items-center justify-between press-effect cursor-pointer">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center text-green-400 text-xl">
+                                    <i class="fa-solid fa-shield-check"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-white font-bold">Verification</h4>
+                                    <p class="text-green-400 text-sm">Verified</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-gray-600"></i>
+                        </div>
+                        
+                        <div onclick="app.showSafety()" class="glass rounded-xl p-4 border border-gray-800 flex items-center justify-between press-effect cursor-pointer">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center text-red-400 text-xl">
+                                    <i class="fa-solid fa-shield-heart"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-white font-bold">Safety Toolkit</h4>
+                                    <p class="text-gray-500 text-sm">Emergency & sharing</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-gray-600"></i>
+                        </div>
+                        
+                        <div onclick="app.showEditProfile()" class="glass rounded-xl p-4 border border-gray-800 flex items-center justify-between press-effect cursor-pointer">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-full bg-gray-800 flex items-center justify-center text-gray-400 text-xl">
+                                    <i class="fa-solid fa-pen"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-white font-bold">Edit Profile</h4>
+                                    <p class="text-gray-500 text-sm">Photos, bio, vibes</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-gray-600"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="h-20"></div>
+                </div>
+
+                <!-- VIEW: CHAT -->
+                <div id="view-chat" class="view-section absolute inset-0 hidden flex-col bg-[#0a0a1a] z-30">
+                    <!-- Chat Header -->
+                    <div class="px-4 py-3 flex items-center gap-3 glass border-b-0">
+                        <button onclick="app.closeChat()" class="w-10 h-10 rounded-full flex items-center justify-center text-gray-400 hover:text-white press-effect">
+                            <i class="fa-solid fa-arrow-left text-xl"></i>
+                        </button>
+                        <div class="relative">
+                            <img id="chat-avatar" src="" class="w-10 h-10 rounded-full object-cover">
+                            <div class="online-dot"></div>
+                        </div>
+                        <div class="flex-1">
+                            <h3 id="chat-name" class="text-white font-bold">Name</h3>
+                            <p class="text-yellow-500 text-xs">Both at <span id="chat-venue">Zouk</span> tonight</p>
+                        </div>
+                        <button class="text-gray-400 hover:text-white press-effect">
+                            <i class="fa-solid fa-ellipsis-vertical text-xl"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Messages -->
+                    <div id="messages-container" class="flex-1 overflow-y-auto p-4 space-y-4 chat-scroll">
+                        <!-- Messages injected by JS -->
+                    </div>
+                    
+                    <!-- AI Help Button -->
+                    <button onclick="app.toggleAIHelp()" class="absolute bottom-24 left-4 w-12 h-12 rounded-full glass border border-yellow-500/50 text-yellow-500 flex items-center justify-center press-effect shadow-lg z-10">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </button>
+                    
+                    <!-- Input -->
+                    <div class="p-4 glass border-t-0">
+                        <div class="flex gap-2">
+                            <button class="w-12 h-12 rounded-full glass flex items-center justify-center text-gray-400 hover:text-white press-effect">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                            <input type="text" id="message-input" placeholder="Message..." class="flex-1 bg-gray-900/50 border border-gray-700 rounded-full px-5 py-3 text-white placeholder-gray-600 outline-none focus:border-yellow-500 transition-colors" onkeypress="app.handleMessageKey(event)">
+                            <button onclick="app.sendMessage()" class="w-12 h-12 rounded-full gradient-gold flex items-center justify-center text-black press-effect hover:scale-105 transition-transform">
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+
+            <!-- Bottom Navigation -->
+            <nav class="glass border-t-0 px-2 py-2 flex justify-around items-center z-20">
+                <button onclick="app.switchTab('venues')" class="nav-btn flex flex-col items-center gap-1 py-2 px-4 rounded-xl text-yellow-500 transition-all" data-tab="venues">
+                    <i class="fa-solid fa-map text-xl"></i>
+                    <span class="text-[10px] font-medium">Venues</span>
+                </button>
+                <button onclick="app.switchTab('matches')" class="nav-btn flex flex-col items-center gap-1 py-2 px-4 rounded-xl text-gray-500 hover:text-white transition-all" data-tab="matches">
+                    <i class="fa-solid fa-heart text-xl"></i>
+                    <span class="text-[10px] font-medium">Match</span>
+                </button>
+                <button onclick="app.switchTab('messages')" class="nav-btn flex flex-col items-center gap-1 py-2 px-4 rounded-xl text-gray-500 hover:text-white transition-all relative" data-tab="messages">
+                    <i class="fa-solid fa-message text-xl"></i>
+                    <span class="text-[10px] font-medium">Chat</span>
+                    <span id="msg-badge" class="absolute -top-1 right-2 w-5 h-5 bg-red-500 rounded-full text-[10px] flex items-center justify-center text-white font-bold hidden">2</span>
+                </button>
+                <button onclick="app.switchTab('events')" class="nav-btn flex flex-col items-center gap-1 py-2 px-4 rounded-xl text-gray-500 hover:text-white transition-all" data-tab="events">
+                    <i class="fa-solid fa-ticket text-xl"></i>
+                    <span class="text-[10px] font-medium">Events</span>
+                </button>
+                <button onclick="app.switchTab('profile')" class="nav-btn flex flex-col items-center gap-1 py-2 px-4 rounded-xl text-gray-500 hover:text-white transition-all" data-tab="profile">
+                    <i class="fa-solid fa-user text-xl"></i>
+                    <span class="text-[10px] font-medium">Profile</span>
+                </button>
+            </nav>
+
+        </div>
+
+        <!-- ================= MODALS ================= -->
+
+        <!-- Match Modal -->
+        <div id="match-modal" class="absolute inset-0 z-50 modal-backdrop hidden flex-col items-center justify-center p-6">
+            <div class="absolute inset-0 bg-gradient-to-b from-yellow-500/20 via-transparent to-transparent"></div>
+            
+            <div class="text-center mb-8 relative z-10 animate-match">
+                <h2 class="text-5xl font-bold text-white mb-2">It's a Clink!</h2>
+                <p class="text-gray-400">You and <span id="match-name" class="text-yellow-500 font-semibold">Sarah</span> matched</p>
+            </div>
+            
+            <div class="flex gap-6 mb-10 relative z-10">
+                <div class="relative">
+                    <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200" class="w-28 h-28 rounded-full border-4 border-[#1a1a2e] object-cover shadow-2xl">
+                    <div class="absolute -bottom-2 left-1/2 -translate-x-1/2 gradient-gold text-black text-xs font-bold px-4 py-1 rounded-full">
+                        You
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <i class="fa-solid fa-heart text-4xl text-red-500 animate-pulse"></i>
+                </div>
+                <div class="relative">
+                    <img id="match-modal-img" src="" class="w-28 h-28 rounded-full border-4 border-[#1a1a2e] object-cover shadow-2xl">
+                    <div class="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-white text-black text-xs font-bold px-4 py-1 rounded-full" id="match-modal-badge">
+                        Sarah
+                    </div>
+                </div>
+            </div>
+            
+            <div class="w-full space-y-3 relative z-10 max-w-xs">
+                <button onclick="app.openMatchedChat()" class="w-full gradient-gold text-black font-bold py-4 rounded-2xl text-lg press-effect shadow-lg">
+                    Say Hello
+                </button>
+                <button onclick="app.closeMatchModal()" class="w-full glass text-white font-semibold py-4 rounded-2xl press-effect border border-gray-700">
+                    Keep Swiping
+                </button>
+            </div>
+        </div>
+
+        <!-- AI Help Modal -->
+        <div id="ai-modal" class="absolute inset-0 z-50 hidden" onclick="app.toggleAIHelp()">
+            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+            <div class="absolute bottom-24 left-4 right-4 glass rounded-2xl border border-yellow-500/30 p-5 animate-slide-up" onclick="event.stopPropagation()">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-white font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-robot text-yellow-500"></i>
+                        AI Assistant
+                    </h3>
+                    <button onclick="app.toggleAIHelp()" class="text-gray-500 hover:text-white">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="space-y-2 mb-4">
+                    <p class="text-gray-500 text-xs uppercase tracking-wider font-semibold mb-2">Icebreakers</p>
+                    <button onclick="app.copyAI('What brings you here tonight?')" class="w-full text-left p-3 rounded-xl bg-gray-900/50 border border-gray-800 text-white text-sm hover:border-yellow-500/50 transition-all flex justify-between items-center group">
+                        <span>"What brings you here tonight?"</span>
+                        <i class="fa-regular fa-copy text-gray-600 group-hover:text-yellow-500"></i>
+                    </button>
+                    <button onclick="app.copyAI('First time at Zouk?')" class="w-full text-left p-3 rounded-xl bg-gray-900/50 border border-gray-800 text-white text-sm hover:border-yellow-500/50 transition-all flex justify-between items-center group">
+                        <span>"First time here?"</span>
+                        <i class="fa-regular fa-copy text-gray-600 group-hover:text-yellow-500"></i>
+                    </button>
+                    <button onclick="app.copyAI('Go-to drink here?')" class="w-full text-left p-3 rounded-xl bg-gray-900/50 border border-gray-800 text-white text-sm hover:border-yellow-500/50 transition-all flex justify-between items-center group">
+                        <span>"What's your go-to drink?"</span>
+                        <i class="fa-regular fa-copy text-gray-600 group-hover:text-yellow-500"></i>
+                    </button>
+                </div>
+                
+                <div class="space-y-2 mb-4">
+                    <p class="text-gray-500 text-xs uppercase tracking-wider font-semibold mb-2">Fun Questions</p>
+                    <button onclick="app.copyAI('Truth or dare?')" class="w-full text-left p-3 rounded-xl bg-gray-900/50 border border-gray-800 text-white text-sm hover:border-yellow-500/50 transition-all flex justify-between items-center group">
+                        <span>"Truth or dare?"</span>
+                        <i class="fa-regular fa-copy text-gray-600 group-hover:text-yellow-500"></i>
+                    </button>
+                    <button onclick="app.copyAI('Rate this playlist 1-10')" class="w-full text-left p-3 rounded-xl bg-gray-900/50 border border-gray-800 text-white text-sm hover:border-yellow-500/50 transition-all flex justify-between items-center group">
+                        <span>"Rate this playlist 1-10"</span>
+                        <i class="fa-regular fa-copy text-gray-600 group-hover:text-yellow-500"></i>
+                    </button>
+                </div>
+                
+                <button onclick="app.surpriseAI()" class="w-full py-3 rounded-xl border border-dashed border-yellow-500/50 text-yellow-500 font-medium hover:bg-yellow-500/10 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-shuffle"></i>
+                    Surprise Me
+                </button>
+            </div>
+        </div>
+
+        <!-- Checkout Modal -->
+        <div id="checkout-modal" class="absolute inset-0 z-50 hidden flex-col justify-end">
+            <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="app.closeCheckout()"></div>
+            <div class="glass rounded-t-3xl p-6 border-t border-gray-800 animate-slide-up relative z-10">
+                <div class="w-12 h-1 bg-gray-700 rounded-full mx-auto mb-6"></div>
+                
+                <h3 class="text-2xl font-bold text-white mb-2">Leaving <span id="checkout-venue">Zouk</span>?</h3>
+                <p class="text-gray-400 mb-6">Help us improve your experience</p>
+                
+                <div class="mb-6">
+                    <label class="text-white font-medium mb-3 block">Rate your experience</label>
+                    <div class="flex justify-center gap-3" id="star-container">
+                        <button onclick="app.setRating(1)" class="star-btn text-4xl text-gray-700 hover:text-yellow-500 transition-colors">★</button>
+                        <button onclick="app.setRating(2)" class="star-btn text-4xl text-gray-700 hover:text-yellow-500 transition-colors">★</button>
+                        <button onclick="app.setRating(3)" class="star-btn text-4xl text-gray-700 hover:text-yellow-500 transition-colors">★</button>
+                        <button onclick="app.setRating(4)" class="star-btn text-4xl text-gray-700 hover:text-yellow-500 transition-colors">★</button>
+                        <button onclick="app.setRating(5)" class="star-btn text-4xl text-gray-700 hover:text-yellow-500 transition-colors">★</button>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <label class="text-white font-medium mb-3 block">Met someone interesting?</label>
+                    <div class="flex gap-3">
+                        <button onclick="app.setMetSomeone(true)" id="met-yes" class="flex-1 py-3 rounded-xl bg-gray-800 border border-gray-700 text-white font-medium hover:border-yellow-500 transition-all">Yes! 🎉</button>
+                        <button onclick="app.setMetSomeone(false)" id="met-no" class="flex-1 py-3 rounded-xl bg-gray-800 border border-gray-700 text-white font-medium hover:border-yellow-500 transition-all">Not this time</button>
+                    </div>
+                </div>
+                
+                <button onclick="app.confirmCheckout()" class="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-4 rounded-2xl press-effect transition-colors">
+                    Check Out
+                </button>
+            </div>
+        </div>
+
+        <!-- Venue Detail Modal -->
+        <div id="venue-modal" class="absolute inset-0 z-40 hidden">
+            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="app.closeVenueModal()"></div>
+            <div class="absolute bottom-0 left-0 right-0 glass rounded-t-3xl max-h-[85vh] overflow-y-auto animate-slide-up border-t border-gray-800">
+                <div class="w-12 h-1 bg-gray-700 rounded-full mx-auto mt-3 mb-2"></div>
+                
+                <div class="p-5">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h2 id="venue-name" class="text-3xl font-bold text-white">Venue Name</h2>
+                            <div class="flex items-center gap-2 text-gray-400 mt-1">
+                                <i class="fa-solid fa-location-dot text-yellow-500"></i>
+                                <span id="venue-location">Location</span>
+                            </div>
+                        </div>
+                        <div class="px-3 py-1.5 bg-green-500/20 text-green-400 rounded-full text-xs font-bold border border-green-500/30 flex items-center gap-1">
+                            <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                            LIVE
+                        </div>
+                    </div>
+                    
+                    <!-- Tags -->
+                    <div class="flex gap-2 mb-6 overflow-x-auto hide-scrollbar">
+                        <span class="px-4 py-2 rounded-full bg-gray-900 border border-gray-700 text-gray-300 text-sm whitespace-nowrap">
+                            <i class="fa-solid fa-martini-glass-citrus mr-1"></i> Cocktails
+                        </span>
+                        <span class="px-4 py-2 rounded-full bg-gray-900 border border-gray-700 text-gray-300 text-sm whitespace-nowrap">
+                            <i class="fa-solid fa-music mr-1"></i> Live DJ
+                        </span>
+                        <span class="px-4 py-2 rounded-full bg-gray-900 border border-gray-700 text-gray-300 text-sm whitespace-nowrap">
+                            <i class="fa-solid fa-dance mr-1"></i> Dance Floor
+                        </span>
+                    </div>
+                    
+                    <!-- Crowd Level -->
+                    <div class="glass rounded-2xl p-5 mb-6 border border-gray-800">
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-gray-400">Crowd Level</span>
+                            <span id="crowd-level" class="text-white font-bold">High</span>
+                        </div>
+                        <div class="w-full h-3 bg-gray-800 rounded-full overflow-hidden mb-4">
+                            <div class="h-full bg-gradient-to-r from-green-500 via-yellow-500 to-red-500 w-[85%] rounded-full"></div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <div class="flex -space-x-3">
+                                <img class="w-10 h-10 rounded-full border-2 border-[#1a1a2e]" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100">
+                                <img class="w-10 h-10 rounded-full border-2 border-[#1a1a2e]" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100">
+                                <img class="w-10 h-10 rounded-full border-2 border-[#1a1a2e]" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100">
+                                <div class="w-10 h-10 rounded-full border-2 border-[#1a1a2e] bg-yellow-500 flex items-center justify-center text-xs font-bold text-black">+42</div>
+                            </div>
+                            <span class="text-gray-500 text-sm">Active now</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="app.planningCheckIn()" class="py-4 rounded-2xl bg-gray-800 border border-gray-700 text-white font-semibold press-effect hover:bg-gray-700 transition-colors">
+                            Planning
+                        </button>
+                        <button onclick="app.checkInNow()" class="py-4 rounded-2xl gradient-gold text-black font-bold press-effect shadow-lg shadow-yellow-500/20">
+                            Check In Now
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="h-8"></div>
+            </div>
+        </div>
+
+        <!-- Settings Modal -->
+        <div id="settings-modal" class="absolute inset-0 z-50 hidden flex-col bg-[#0a0a1a]">
+            <div class="px-4 py-4 flex items-center gap-4 border-b border-gray-800">
+                <button onclick="app.closeSettings()" class="w-10 h-10 rounded-full flex items-center justify-center text-gray-400 hover:text-white press-effect">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <h2 class="text-xl font-bold text-white">Settings</h2>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto hide-scrollbar p-4 pb-24">
+                <!-- Account -->
+                <div class="mb-8">
+                    <h3 class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-4">Account</h3>
+                    <div class="glass rounded-2xl overflow-hidden border border-gray-800">
+                        <button onclick="app.editPhone()" class="w-full px-5 py-4 flex items-center justify-between border-b border-gray-800 press-effect">
+                            <div class="flex items-center gap-4">
+                                <i class="fa-solid fa-phone text-gray-500"></i>
+                                <span class="text-white">Phone Number</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-gray-500 text-sm">+65 •••• 5678</span>
+                                <i class="fa-solid fa-chevron-right text-gray-600 text-sm"></i>
+                            </div>
+                        </button>
+                        <button onclick="app.editEmail()" class="w-full px-5 py-4 flex items-center justify-between border-b border-gray-800 press-effect">
+                            <div class="flex items-center gap-4">
+                                <i class="fa-solid fa-envelope text-gray-500"></i>
+                                <span class="text-white">Email</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-gray-500 text-sm">alex@email.com</span>
+                                <i class="fa-solid fa-chevron-right text-gray-600 text-sm"></i>
+                            </div>
+                        </button>
+                        <button onclick="app.changePassword()" class="w-full px-5 py-4 flex items-center justify-between press-effect">
+                            <div class="flex items-center gap-4">
+                                <i class="fa-solid fa-lock text-gray-500"></i>
+                                <span class="text-white">Password</span>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-gray-600 text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Notifications -->
+                <div class="mb-8">
+                    <h3 class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-4">Notifications</h3>
+                    <div class="glass rounded-2xl overflow-hidden border border-gray-800">
+                        <div class="px-5 py-4 flex items-center justify-between border-b border-gray-800">
+                            <span class="text-white">Push Notifications</span>
+                            <div class="toggle active" onclick="app.toggleSwitch(this)"></div>
+                        </div>
+                        <div class="px-5 py-4 flex items-center justify-between border-b border-gray-800">
+                            <span class="text-white">Email</span>
+                            <div class="toggle" onclick="app.toggleSwitch(this)"></div>
+                        </div>
+                        <div class="px-5 py-4 flex items-center justify-between">
+                            <span class="text-white">SMS</span>
+                            <div class="toggle" onclick="app.toggleSwitch(this)"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Safety -->
+                <div class="mb-8">
+                    <h3 class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-4">Safety & Privacy</h3>
+                    <div class="glass rounded-2xl overflow-hidden border border-gray-800">
+                        <button onclick="app.showVerificationStatus()" class="w-full px-5 py-4 flex items-center justify-between border-b border-gray-800 press-effect">
+                            <div class="flex items-center gap-4">
+                                <i class="fa-solid fa-face-viewfinder text-green-400"></i>
+                                <span class="text-white">Facial Verification</span>
+                            </div>
+                            <span class="text-green-400 text-sm font-medium">Verified</span>
+                        </button>
+                        <button onclick="app.manageEmergencyContacts()" class="w-full px-5 py-4 flex items-center justify-between border-b border-gray-800 press-effect">
+                            <div class="flex items-center gap-4">
+                                <i class="fa-solid fa-address-book text-gray-500"></i>
+                                <span class="text-white">Emergency Contacts</span>
+                            </div>
+                            <span class="text-gray-500 text-sm">1/2 added</span>
+                        </button>
+                        <div class="px-5 py-4 flex items-center justify-between">
+                            <span class="text-white">Profile Visibility</span>
+                            <select class="bg-transparent text-gray-400 text-sm outline-none text-right">
+                                <option class="bg-gray-900">Everyone</option>
+                                <option class="bg-gray-900">Matches Only</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Support -->
+                <div class="mb-8">
+                    <h3 class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-4">Support</h3>
+                    <div class="glass rounded-2xl overflow-hidden border border-gray-800">
+                        <button onclick="app.showHelp()" class="w-full px-5 py-4 flex items-center justify-between border-b border-gray-800 press-effect">
+                            <span class="text-white">Help Center</span>
+                            <i class="fa-solid fa-chevron-right text-gray-600 text-sm"></i>
+                        </button>
+                        <button onclick="app.contactSupport()" class="w-full px-5 py-4 flex items-center justify-between border-b border-gray-800 press-effect">
+                            <span class="text-white">Contact Support</span>
+                            <i class="fa-solid fa-chevron-right text-gray-600 text-sm"></i>
+                        </button>
+                        <button onclick="app.showGuidelines()" class="w-full px-5 py-4 flex items-center justify-between press-effect">
+                            <span class="text-white">Community Guidelines</span>
+                            <i class="fa-solid fa-chevron-right text-gray-600 text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Danger Zone -->
+                <div>
+                    <h3 class="text-red-500 text-xs font-bold uppercase tracking-wider mb-4">Danger Zone</h3>
+                    <div class="glass rounded-2xl overflow-hidden border border-red-500/30">
+                        <button onclick="app.logout()" class="w-full px-5 py-4 flex items-center justify-between border-b border-gray-800 text-red-400 press-effect">
+                            <span class="font-medium">Log Out</span>
+                            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                        </button>
+                        <button onclick="app.pauseAccount()" class="w-full px-5 py-4 flex items-center justify-between border-b border-gray-800 text-orange-400 press-effect">
+                            <span class="font-medium">Pause Account</span>
+                            <span class="text-xs bg-orange-400/20 px-2 py-1 rounded text-orange-400">Visible</span>
+                        </button>
+                        <button onclick="app.deleteAccount()" class="w-full px-5 py-4 flex items-center justify-between text-red-500 font-bold press-effect">
+                            <span>Delete Account</span>
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="h-20"></div>
+            </div>
+        </div>
+
+        <!-- Safety Toolkit Modal -->
+        <div id="safety-modal" class="absolute inset-0 z-50 hidden flex-col bg-[#0a0a1a]">
+            <div class="px-4 py-4 flex items-center gap-4 border-b border-gray-800">
+                <button onclick="app.closeSafety()" class="w-10 h-10 rounded-full flex items-center justify-center text-gray-400 hover:text-white press-effect">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <h2 class="text-xl font-bold text-white">Safety Toolkit</h2>
+            </div>
+            
+            <div class="p-6 space-y-4">
+                <div class="glass rounded-2xl p-6 border border-red-500/30 text-center">
+                    <div class="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center text-red-500 text-3xl mx-auto mb-4">
+                        <i class="fa-solid fa-phone"></i>
+                    </div>
+                    <h3 class="text-white font-bold text-lg mb-2">Emergency Call</h3>
+                    <p class="text-gray-400 text-sm mb-4">Instantly call emergency services and share your location</p>
+                    <button onclick="app.emergencyCall()" class="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-4 rounded-2xl press-effect">
+                        Call 999
+                    </button>
+                </div>
+                
+                <div class="glass rounded-2xl p-6 border border-gray-800">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400 text-xl">
+                            <i class="fa-solid fa-location-arrow"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-white font-bold">Share Location</h3>
+                            <p class="text-gray-400 text-sm">Send live location to friends</p>
+                        </div>
+                    </div>
+                    <button onclick="app.shareLocation()" class="w-full bg-blue-500/20 text-blue-400 font-semibold py-3 rounded-xl press-effect border border-blue-500/30">
+                        Share My Location
+                    </button>
+                </div>
+                
+                <div class="glass rounded-2xl p-6 border border-gray-800">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-gray-800 flex items-center justify-center text-gray-400 text-xl">
+                            <i class="fa-solid fa-taxi"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="text-white font-bold">Get Home Safe</h3>
+                            <p class="text-gray-400 text-sm">Book a ride home</p>
+                        </div>
+                        <button onclick="app.bookRide()" class="px-4 py-2 bg-gray-800 rounded-lg text-white font-medium press-effect">
+                            Book
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast -->
+        <div id="toast" class="absolute top-24 left-1/2 -translate-x-1/2 glass px-6 py-3 rounded-full transform -translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-3 border border-gray-700">
+            <i class="fa-solid fa-check-circle text-green-400"></i>
+            <span id="toast-msg" class="text-white text-sm font-medium">Success!</span>
+        </div>
+
+        <!-- Explore Viewer -->
+        <div id="explore-viewer" class="absolute inset-0 z-50 bg-black hidden flex-col">
+            <div class="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-10 bg-gradient-to-b from-black/80 to-transparent">
+                <button onclick="app.closeExploreViewer()" class="w-10 h-10 rounded-full glass flex items-center justify-center text-white press-effect">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="flex items-center gap-2">
+                    <div class="w-10 h-10 rounded-full bg-gray-800 overflow-hidden">
+                        <img id="viewer-avatar" src="" class="w-full h-full object-cover">
+                    </div>
+                    <div>
+                        <p id="viewer-name" class="text-white font-bold text-sm">Name</p>
+                        <p id="viewer-venue" class="text-yellow-500 text-xs">Venue</p>
+                    </div>
+                </div>
+                <button class="w-10 h-10 rounded-full glass flex items-center justify-center text-white press-effect">
+                    <i class="fa-solid fa-ellipsis-vertical"></i>
+                </button>
+            </div>
+            
+            <div class="flex-1 flex items-center justify-center bg-black">
+                <img id="viewer-image" src="" class="max-w-full max-h-full object-contain">
+            </div>
+            
+            <div class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black to-transparent">
+                <div class="flex justify-center gap-6">
+                    <button class="w-14 h-14 rounded-full glass flex items-center justify-center text-2xl press-effect">🔥</button>
+                    <button class="w-14 h-14 rounded-full glass flex items-center justify-center text-2xl press-effect">❤️</button>
+                    <button class="w-14 h-14 rounded-full glass flex items-center justify-center text-2xl press-effect">😂</button>
+                    <button class="w-14 h-14 rounded-full glass flex items-center justify-center text-2xl press-effect">👏</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ================= APP DATA =================
+        const app = {
+            state: {
+                currentTab: 'venues',
+                checkedIn: false,
+                currentVenue: null,
+                swipesLeft: 5,
+                currentCardIndex: 0,
+                lastSwiped: null,
+                rating: 0,
+                metSomeone: null,
+                matches: [],
+                messages: {},
+                user: {
+                    name: 'Alex',
+                    age: 28,
+                    bio: 'Cocktail enthusiast',
+                    photos: ['https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400']
+                }
+            },
+
+            // 30 Fake Users
+            users: [
+                { id: 1, name: 'Sarah', age: 26, bio: 'Cocktail enthusiast. Looking for someone to explore hidden bars with.', vibe: ['Chill Vibes', 'Whiskey Lover'], drink: 'Old Fashioned', venue: 'Zouk', distance: '50m', photo: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400', photos: 3 },
+                { id: 2, name: 'Jessica', age: 24, bio: 'Dance floor is my second home. EDM & House music only.', vibe: ['Party Animal', 'Night Owl'], drink: 'Tequila Shots', venue: 'Zouk', distance: '30m', photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400', photos: 2 },
+                { id: 3, name: 'Emily', age: 28, bio: 'Wine lover and conversationalist. Let\'s talk about life.', vibe: ['Wine Enthusiast', 'Deep Talks'], drink: 'Pinot Noir', venue: 'Atlas', distance: '2km', photo: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400', photos: 4 },
+                { id: 4, name: 'Chloe', age: 25, bio: 'Here for a good time, not a long time. YOLO!', vibe: ['Spontaneous', 'Adventurous'], drink: 'Vodka Soda', venue: 'Marquee', distance: '1.5km', photo: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400', photos: 3 },
+                { id: 5, name: 'Olivia', age: 27, bio: 'Gin tonic addict. Know all the best speakeasies in SG.', vibe: ['Gin Lover', 'Local Guide'], drink: 'Gin & Tonic', venue: 'Atlas', distance: '2.1km', photo: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=400', photos: 2 },
+                { id: 6, name: 'Sophie', age: 23, bio: 'Just moved to SG! Show me around?', vibe: ['New in Town', 'Explorer'], drink: 'Singapore Sling', venue: 'Clarke Quay', distance: '800m', photo: 'https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=400', photos: 3 },
+                { id: 7, name: 'Isabella', age: 29, bio: 'Craft beer nerd. Let\'s hop from bar to bar.', vibe: ['Beer Snob', 'Casual'], drink: 'IPA', venue: 'Tiong Bahru', distance: '3km', photo: 'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=400', photos: 2 },
+                { id: 8, name: 'Mia', age: 26, bio: 'Looking for someone to join my pub crawl crew.', vibe: ['Social Butterfly', 'Extrovert'], drink: 'Shots', venue: 'Clarke Quay', distance: '750m', photo: 'https://images.unsplash.com/photo-1499557354967-2b2d8910bcca?w=400', photos: 3 },
+                { id: 9, name: 'Charlotte', age: 24, bio: 'Rooftop bars and city lights are my therapy.', vibe: ['Views', 'Instagrammer'], drink: 'Champagne', venue: 'Marina Bay', distance: '2.5km', photo: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400', photos: 4 },
+                { id: 10, name: 'Amelia', age: 28, bio: 'Whiskey tasting is my favorite hobby.', vibe: ['Whiskey Connoisseur', 'Sophisticated'], drink: 'Macallan 18', venue: 'CBD', distance: '1.8km', photo: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400', photos: 2 },
+                { id: 11, name: 'James', age: 28, bio: 'Finance guy by day, party animal by night.', vibe: ['Work Hard Play Hard', 'EDM'], drink: 'Whiskey Coke', venue: 'Zouk', distance: '40m', photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400', photos: 3 },
+                { id: 12, name: 'William', age: 30, bio: 'Looking for someone to share a bottle of wine with.', vibe: ['Romantic', 'Wine Lover'], drink: 'Cabernet', venue: 'Marina Bay', distance: '2.3km', photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400', photos: 2 },
+                { id: 13, name: 'Benjamin', age: 27, bio: 'Beer pong champion. Challenge me!', vibe: ['Competitive', 'Party'], drink: 'Beer', venue: 'Clarke Quay', distance: '900m', photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400', photos: 3 },
+                { id: 14, name: 'Lucas', age: 25, bio: 'DJ and music producer. I know all the best spots.', vibe: ['Music', 'Creative'], drink: 'Vodka Red Bull', venue: 'Zouk', distance: '60m', photo: 'https://images.unsplash.com/photo-1504257432389-52343af06ae3?w=400', photos: 2 },
+                { id: 15, name: 'Henry', age: 29, bio: 'Expat living in SG. Love exploring the nightlife.', vibe: ['Expat', 'Adventurous'], drink: 'Craft Beer', venue: 'Tiong Bahru', distance: '3.2km', photo: 'https://images.unsplash.com/photo-1507591064344-4c6ce005b128?w=400', photos: 3 },
+                { id: 16, name: 'Alexander', age: 26, bio: 'Cocktail bartender. Let me make you something special.', vibe: ['Mixologist', 'Night Owl'], drink: 'Negroni', venue: 'Keong Saik', distance: '1.2km', photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400', photos: 4 },
+                { id: 17, name: 'Daniel', age: 31, bio: 'Foodie first, drinker second. Let\'s do both!', vibe: ['Foodie', 'Social'], drink: 'Sake', venue: 'CBD', distance: '2km', photo: 'https://images.unsplash.com/photo-1463453091185-61582044d556?w=400', photos: 2 },
+                { id: 18, name: 'Matthew', age: 24, bio: 'University student. Wednesday is the new Friday.', vibe: ['Student', 'Budget'], drink: 'Jägerbombs', venue: 'Clarke Quay', distance: '850m', photo: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=400', photos: 3 },
+                { id: 19, name: 'Jackson', age: 27, bio: 'Gym rat by day, bar rat by night.', vibe: ['Fit', 'Balance'], drink: 'Vodka Soda', venue: 'Marquee', distance: '1.6km', photo: 'https://images.unsplash.com/photo-1566492031773-4f4e44671857?w=400', photos: 2 },
+                { id: 20, name: 'Sebastian', age: 32, bio: 'Wine collector. I bring the good stuff.', vibe: ['Sophisticated', 'Wine'], drink: 'Bordeaux', venue: 'Marina Bay', distance: '2.4km', photo: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400', photos: 3 },
+                { id: 21, name: 'Aiden', age: 25, bio: 'Just here to dance and have fun!', vibe: ['Dancer', 'Energetic'], drink: 'Rum & Coke', venue: 'Zouk', distance: '45m', photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400', photos: 2 },
+                { id: 22, name: 'Owen', age: 28, bio: 'Startup founder. Networking over drinks?', vibe: ['Entrepreneur', 'Networking'], drink: 'Old Fashioned', venue: 'CBD', distance: '1.9km', photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400', photos: 3 },
+                { id: 23, name: 'Samuel', age: 26, bio: 'Love trying new cocktails. Recommend me one!', vibe: ['Curious', 'Adventurous'], drink: 'Whatever you suggest', venue: 'Atlas', distance: '2.2km', photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400', photos: 2 },
+                { id: 24, name: 'Joseph', age: 29, bio: 'Quiet bars > loud clubs. Change my mind.', vibe: ['Chill', 'Conversationalist'], drink: 'Scotch', venue: 'Tiong Bahru', distance: '3.1km', photo: 'https://images.unsplash.com/photo-1504257432389-52343af06ae3?w=400', photos: 3 },
+                { id: 25, name: 'David', age: 30, bio: 'Celebrating my birthday! Drinks on me.', vibe: ['Celebration', 'Generous'], drink: 'Champagne', venue: 'Marquee', distance: '1.4km', photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400', photos: 4 },
+                { id: 26, name: 'Thomas', age: 27, bio: 'In town for the weekend. Show me the best spots!', vibe: ['Tourist', 'Temporary'], drink: 'Local Beer', venue: 'Clarke Quay', distance: '920m', photo: 'https://images.unsplash.com/photo-1463453091185-61582044d556?w=400', photos: 2 },
+                { id: 27, name: 'Christopher', age: 31, bio: 'Married to my work, but need a drink buddy.', vibe: ['Workaholic', 'Casual'], drink: 'Gin Tonic', venue: 'CBD', distance: '1.7km', photo: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=400', photos: 3 },
+                { id: 28, name: 'John', age: 24, bio: 'New to the dating scene. Be gentle!', vibe: ['Newbie', 'Shy'], drink: 'Beer', venue: 'Keong Saik', distance: '1.1km', photo: 'https://images.unsplash.com/photo-1566492031773-4f4e44671857?w=400', photos: 2 },
+                { id: 29, name: 'Ryan', age: 28, bio: 'Looking for my partner in crime.', vibe: ['Loyal', 'Fun'], drink: 'Tequila', venue: 'Zouk', distance: '55m', photo: 'https://images.unsplash.com/photo-1507591064344-4c6ce005b128?w=400', photos: 3 },
+                { id: 30, name: 'Nathan', age: 26, bio: 'Let\'s grab a drink and see where the night takes us.', vibe: ['Spontaneous', 'Open'], drink: 'Surprise me', venue: 'Marquee', distance: '1.5km', photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400', photos: 2 }
+            ],
+
+            // Explore Posts
+            explorePosts: [
+                { id: 1, user: 'Sarah', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100', image: 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=400', venue: 'Zouk', time: '2m ago', views: 45 },
+                { id: 2, user: 'James', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100', image: 'https://images.unsplash.com/photo-1575444758702-4a6b9222336e?w=400', venue: 'Zouk', time: '5m ago', views: 32 },
+                { id: 3, user: 'Emily', avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100', image: 'https://images.unsplash.com/photo-1470337458703-46ad1756a187?w=400', venue: 'Atlas', time: '12m ago', views: 28 },
+                { id: 4, user: 'Lucas', avatar: 'https://images.unsplash.com/photo-1504257432389-52343af06ae3?w=100', image: 'https://images.unsplash.com/photo-1566737236500-c8ac43014a67?w=400', venue: 'Zouk', time: '15m ago', views: 56 },
+                { id: 5, user: 'Chloe', avatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=100', image: 'https://images.unsplash.com/photo-1543007630-9710e4a00a20?w=400', venue: 'Marquee', time: '22m ago', views: 41 },
+                { id: 6, user: 'William', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100', image: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=400', venue: 'Marina Bay', time: '30m ago', views: 38 }
+            ],
+
+            // Initialize
+            init() {
+                this.renderCards();
+                this.renderExplore();
+                this.renderConversations();
+                this.setupSwipeHandlers();
+            },
+
+            // ================= ONBOARDING =================
+            nextOnboard() {
+                const steps = ['onboard-1', 'onboard-2', 'onboard-3', 'onboard-4', 'onboard-5'];
+                let current = 0;
+                
+                for (let i = 0; i < steps.length; i++) {
+                    if (!document.getElementById(steps[i]).classList.contains('hidden')) {
+                        current = i;
+                        break;
+                    }
+                }
+                
+                document.getElementById(steps[current]).classList.add('hidden');
+                document.getElementById(steps[current]).classList.remove('flex');
+                
+                if (current < steps.length - 1) {
+                    document.getElementById(steps[current + 1]).classList.remove('hidden');
+                    document.getElementById(steps[current + 1]).classList.add('flex');
+                }
+            },
+
+            skipOnboard() {
+                document.getElementById('onboard-2').classList.add('hidden');
+                document.getElementById('onboard-2').classList.remove('flex');
+                document.getElementById('onboard-5').classList.remove('hidden');
+                document.getElementById('onboard-5').classList.add('flex');
+            },
+
+            previewPhoto(input, num) {
+                if (input.files && input.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        document.getElementById(`preview-${num}`).src = e.target.result;
+                        document.getElementById(`preview-${num}`).classList.remove('hidden');
+                        if (num === 1) {
+                            document.getElementById('upload-1').classList.add('hidden');
+                        } else {
+                            document.getElementById(`icon-${num}`).classList.add('hidden');
+                        }
+                    };
+                    reader.readAsDataURL(input.files[0]);
+                }
+            },
+
+            toggleTag(el) {
+                const selected = document.querySelectorAll('.tag-item.bg-yellow-500\\/20');
+                if (el.classList.contains('bg-yellow-500/20')) {
+                    el.classList.remove('bg-yellow-500/20', 'text-yellow-500', 'border-yellow-500/30');
+                    el.classList.add('bg-gray-900', 'text-gray-400', 'border-gray-700');
+                } else if (selected.length < 3) {
+                    el.classList.remove('bg-gray-900', 'text-gray-400', 'border-gray-700');
+                    el.classList.add('bg-yellow-500/20', 'text-yellow-500', 'border-yellow-500/30');
+                }
+            },
+
+            startFaceVerification() {
+                document.getElementById('face-verify-modal').classList.remove('hidden');
+                document.getElementById('face-verify-modal').classList.add('flex');
+            },
+
+            captureFace() {
+                const btn = document.getElementById('capture-btn');
+                const line = document.getElementById('face-scan-line');
+                const processing = document.getElementById('verify-processing');
+                
+                btn.disabled = true;
+                line.classList.remove('hidden');
+                line.style.animation = 'scan 2s linear';
+                
+                setTimeout(() => {
+                    line.classList.add('hidden');
+                    processing.classList.remove('hidden');
+                    processing.classList.add('flex');
+                    
+                    setTimeout(() => {
+                        processing.classList.add('hidden');
+                        processing.classList.remove('flex');
+                        document.getElementById('face-verify-modal').classList.add('hidden');
+                        document.getElementById('face-verify-modal').classList.remove('flex');
+                        app.nextOnboard();
+                        app.showToast('Verification successful!');
+                    }, 2000);
+                }, 2000);
+            },
+
+            completeOnboard(venue) {
+                document.getElementById('onboarding').style.display = 'none';
+                document.getElementById('main-app').classList.remove('hidden');
+                setTimeout(() => {
+                    document.getElementById('main-app').classList.remove('opacity-0');
+                }, 100);
+                
+                this.state.currentVenue = venue;
+                this.checkInNow();
+                this.init();
+            },
+
+            // ================= NAVIGATION =================
+            switchTab(tab) {
+                // Update nav buttons
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    if (btn.dataset.tab === tab) {
+                        btn.classList.remove('text-gray-500');
+                        btn.classList.add('text-yellow-500');
+                    } else {
+                        btn.classList.remove('text-yellow-500');
+                        btn.classList.add('text-gray-500');
+                    }
+                });
+                
+                // Hide all views
+                document.querySelectorAll('.view-section').forEach(view => {
+                    view.classList.add('hidden');
+                });
+                
+                // Show selected view
+                const viewMap = {
+                    'venues': 'view-venues',
+                    'matches': 'view-matches',
+                    'messages': 'view-messages',
+                    'events': 'view-events',
+                    'explore': 'view-explore',
+                    'profile': 'view-profile'
+                };
+                
+                document.getElementById(viewMap[tab]).classList.remove('hidden');
+                this.state.currentTab = tab;
+            },
+
+            // ================= VENUES =================
+            selectVenue(venue) {
+                const venueData = {
+                    'Zouk': { name: 'Zouk Singapore', location: 'Clarke Quay • 0.8km', crowd: 'High' },
+                    'Marquee': { name: 'Marquee', location: 'Marina Bay Sands • 1.5km', crowd: 'Medium' },
+                    'Atlas': { name: 'Atlas Bar', location: 'Bugis • 2.0km', crowd: 'Low' }
+                };
+                
+                const data = venueData[venue] || venueData['Zouk'];
+                document.getElementById('venue-name').textContent = data.name;
+                document.getElementById('venue-location').textContent = data.location;
+                document.getElementById('crowd-level').textContent = data.crowd;
+                
+                document.getElementById('venue-modal').classList.remove('hidden');
+            },
+
+            closeVenueModal() {
+                document.getElementById('venue-modal').classList.add('hidden');
+            },
+
+            checkInNow() {
+                this.state.checkedIn = true;
+                document.getElementById('checkin-banner').classList.remove('hidden');
+                document.getElementById('venue-modal').classList.add('hidden');
+                this.showToast(`Checked in to ${this.state.currentVenue || 'Zouk'}!`);
+                
+                // Update filter
+                document.getElementById('filter-venue').textContent = `At ${this.state.currentVenue || 'Zouk'}`;
+            },
+
+            planningCheckIn() {
+                this.showToast('Added to planning!');
+                document.getElementById('venue-modal').classList.add('hidden');
+            },
+
+            initiateCheckout() {
+                document.getElementById('checkout-venue').textContent = this.state.currentVenue || 'Zouk';
+                document.getElementById('checkout-modal').classList.remove('hidden');
+                document.getElementById('checkout-modal').classList.add('flex');
+            },
+
+            closeCheckout() {
+                document.getElementById('checkout-modal').classList.add('hidden');
+                document.getElementById('checkout-modal').classList.remove('flex');
+            },
+
+            setRating(n) {
+                this.state.rating = n;
+                const stars = document.querySelectorAll('.star-btn');
+                stars.forEach((star, i) => {
+                    if (i < n) {
+                        star.classList.remove('text-gray-700');
+                        star.classList.add('text-yellow-500');
+                    } else {
+                        star.classList.remove('text-yellow-500');
+                        star.classList.add('text-gray-700');
+                    }
+                });
+            },
+
+            setMetSomeone(val) {
+                this.state.metSomeone = val;
+                document.getElementById('met-yes').classList.toggle('border-yellow-500', val === true);
+                document.getElementById('met-no').classList.toggle('border-yellow-500', val === false);
+            },
+
+            confirmCheckout() {
+                this.state.checkedIn = false;
+                document.getElementById('checkin-banner').classList.add('hidden');
+                document.getElementById('checkout-modal').classList.add('hidden');
+                document.getElementById('checkout-modal').classList.remove('flex');
+                this.showToast('Checked out! See you next time!');
+                
+                // Reset stars
+                this.setRating(0);
+            },
+
+            // ================= SWIPE CARDS =================
+            renderCards() {
+                const container = document.getElementById('card-stack');
+                container.innerHTML = '';
+                
+                // Show only first 3 cards
+                const visibleUsers = this.users.slice(this.state.currentCardIndex, this.state.currentCardIndex + 3).reverse();
+                
+                visibleUsers.forEach((user, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'swipe-card';
+                    card.style.zIndex = index;
+                    card.dataset.userId = user.id;
+                    
+                    card.innerHTML = `
+                        <div class="relative w-full h-full">
+                            <img src="${user.photo}" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 card-gradient"></div>
+                            
+                            <!-- Photo Dots -->
+                            <div class="absolute top-4 left-0 right-0 flex justify-center gap-2">
+                                ${Array(user.photos).fill(0).map((_, i) => 
+                                    `<div class="photo-dot ${i === 0 ? 'active' : ''}"></div>`
+                                ).join('')}
+                            </div>
+                            
+                            <!-- Overlays -->
+                            <div class="nope-overlay">NOPE</div>
+                            <div class="like-overlay">LIKE</div>
+                            <div class="super-overlay">SUPER LIKE</div>
+                            
+                            <!-- Info -->
+                            <div class="absolute bottom-0 left-0 right-0 p-6 pb-20">
+                                <div class="flex items-end gap-3 mb-2">
+                                    <h3 class="text-3xl font-bold text-white">${user.name}</h3>
+                                    <span class="text-2xl text-white/80">${user.age}</span>
+                                </div>
+                                
+                                <div class="flex items-center gap-2 mb-3">
+                                    <span class="px-2 py-1 bg-white/20 rounded-lg text-xs text-white">${user.venue}</span>
+                                    <span class="text-gray-300 text-sm">${user.distance}</span>
+                                </div>
+                                
+                                <p class="text-white/90 text-sm mb-3 line-clamp-2">${user.bio}</p>
+                                
+                                <div class="flex flex-wrap gap-2 mb-3">
+                                    ${user.vibe.map(v => `<span class="px-3 py-1 rounded-full bg-yellow-500/20 text-yellow-400 text-xs border border-yellow-500/30">${v}</span>`).join('')}
+                                </div>
+                                
+                                <div class="flex items-center gap-2 text-white/70 text-sm">
+                                    <i class="fa-solid fa-wine-glass"></i>
+                                    <span>${user.drink}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    container.appendChild(card);
+                });
+                
+                this.setupSwipeHandlers();
+            },
+
+            setupSwipeHandlers() {
+                const cards = document.querySelectorAll('.swipe-card');
+                
+                cards.forEach(card => {
+                    let startX = 0;
+                    let currentX = 0;
+                    let isDragging = false;
+                    
+                    const handleStart = (e) => {
+                        startX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+                        isDragging = true;
+                        card.classList.add('moving');
+                    };
+                    
+                    const handleMove = (e) => {
+                        if (!isDragging) return;
+                        
+                        currentX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+                        const diff = currentX - startX;
+                        const rotation = diff * 0.05;
+                        
+                        card.style.transform = `translateX(${diff}px) rotate(${rotation}deg)`;
+                        
+                        // Show overlays
+                        const nopeOverlay = card.querySelector('.nope-overlay');
+                        const likeOverlay = card.querySelector('.like-overlay');
+                        
+                        if (diff < -50) {
+                            nopeOverlay.style.opacity = Math.min(Math.abs(diff) / 100, 1);
+                            likeOverlay.style.opacity = 0;
+                        } else if (diff > 50) {
+                            likeOverlay.style.opacity = Math.min(diff / 100, 1);
+                            nopeOverlay.style.opacity = 0;
+                        } else {
+                            nopeOverlay.style.opacity = 0;
+                            likeOverlay.style.opacity = 0;
+                        }
+                    };
+                    
+                    const handleEnd = () => {
+                        if (!isDragging) return;
+                        isDragging = false;
+                        card.classList.remove('moving');
+                        
+                        const diff = currentX - startX;
+                        
+                        if (diff < -100) {
+                            this.executeSwipe(card, 'left');
+                        } else if (diff > 100) {
+                            this.executeSwipe(card, 'right');
+                        } else {
+                            card.style.transform = '';
+                            card.querySelector('.nope-overlay').style.opacity = 0;
+                            card.querySelector('.like-overlay').style.opacity = 0;
+                        }
+                    };
+                    
+                    card.addEventListener('touchstart', handleStart);
+                    card.addEventListener('touchmove', handleMove);
+                    card.addEventListener('touchend', handleEnd);
+                    
+                    card.addEventListener('mousedown', handleStart);
+                    card.addEventListener('mousemove', handleMove);
+                    card.addEventListener('mouseup', handleEnd);
+                    card.addEventListener('mouseleave', handleEnd);
+                });
+            },
+
+            swipe(direction) {
+                const cards = document.querySelectorAll('.swipe-card');
+                if (cards.length === 0) return;
+                
+                const topCard = cards[cards.length - 1];
+                this.executeSwipe(topCard, direction);
+            },
+
+            executeSwipe(card, direction) {
+                const userId = parseInt(card.dataset.userId);
+                const user = this.users.find(u => u.id === userId);
+                
+                this.state.lastSwiped = user;
+                document.getElementById('undo-btn').disabled = false;
+                document.getElementById('undo-btn').classList.remove('opacity-50');
+                
+                if (direction === 'left') {
+                    card.classList.add('tossed-left');
+                } else if (direction === 'right') {
+                    card.classList.add('tossed-right');
+                    // 30% chance of match
+                    if (Math.random() > 0.7) {
+                        setTimeout(() => this.showMatch(user), 400);
+                    }
+                } else if (direction === 'super') {
+                    card.classList.add('tossed-up');
+                    card.querySelector('.super-overlay').classList.add('show');
+                    setTimeout(() => this.showMatch(user), 400);
+                }
+                
+                setTimeout(() => {
+                    card.remove();
+                    this.state.currentCardIndex++;
+                    if (this.state.currentCardIndex < this.users.length - 2) {
+                        this.renderCards();
+                    }
+                }, 500);
+                
+                this.state.swipesLeft--;
+                document.getElementById('swipes-left').textContent = this.state.swipesLeft;
+            },
+
+            undoSwipe() {
+                if (!this.state.lastSwiped) return;
+                
+                this.state.currentCardIndex--;
+                this.renderCards();
+                this.state.lastSwiped = null;
+                document.getElementById('undo-btn').disabled = true;
+                document.getElementById('undo-btn').classList.add('opacity-50');
+                this.state.swipesLeft++;
+                document.getElementById('swipes-left').textContent = this.state.swipesLeft;
+            },
+
+            showMatch(user) {
+                document.getElementById('match-name').textContent = user.name;
+                document.getElementById('match-modal-img').src = user.photo;
+                document.getElementById('match-modal-badge').textContent = user.name;
+                document.getElementById('match-modal').classList.remove('hidden');
+                document.getElementById('match-modal').classList.add('flex');
+                
+                // Add to matches
+                this.state.matches.push(user);
+                this.renderConversations();
+            },
+
+            closeMatchModal() {
+                document.getElementById('match-modal').classList.add('hidden');
+                document.getElementById('match-modal').classList.remove('flex');
+            },
+
+            openMatchedChat() {
+                this.closeMatchModal();
+                const user = this.state.matches[this.state.matches.length - 1];
+                this.openChat(user);
+            },
+
+            // ================= CHAT =================
+            openChat(user) {
+                if (!user) user = this.state.matches[0];
+                
+                document.getElementById('chat-avatar').src = user.photo;
+                document.getElementById('chat-name').textContent = user.name;
+                document.getElementById('chat-venue').textContent = this.state.currentVenue || 'Zouk';
+                
+                document.getElementById('view-chat').classList.remove('hidden');
+                document.getElementById('view-chat').classList.add('flex');
+                
+                // Load messages
+                const container = document.getElementById('messages-container');
+                container.innerHTML = '';
+                
+                const messages = this.state.messages[user.id] || [
+                    { from: 'them', text: 'Hey! Also at Zouk tonight 👋', time: '2m ago' }
+                ];
+                
+                messages.forEach(msg => {
+                    this.addMessageBubble(msg.from, msg.text, msg.time);
+                });
+                
+                this.state.messages[user.id] = messages;
+                this.state.currentChatUser = user;
+            },
+
+            closeChat() {
+                document.getElementById('view-chat').classList.add('hidden');
+                document.getElementById('view-chat').classList.remove('flex');
+                this.state.currentChatUser = null;
+            },
+
+            addMessageBubble(from, text, time) {
+                const container = document.getElementById('messages-container');
+                const isMe = from === 'me';
+                
+                const bubble = document.createElement('div');
+                bubble.className = `flex ${isMe ? 'justify-end' : 'justify-start'}`;
+                bubble.innerHTML = `
+                    <div class="max-w-[70%] ${isMe ? 'bg-yellow-500 text-black' : 'glass text-white'} rounded-2xl px-4 py-3 ${isMe ? 'rounded-br-md' : 'rounded-bl-md'}">
+                        <p class="text-sm">${text}</p>
+                        <p class="text-xs ${isMe ? 'text-black/60' : 'text-gray-500'} mt-1 text-right">${time}</p>
+                    </div>
+                `;
+                
+                container.appendChild(bubble);
+                container.scrollTop = container.scrollHeight;
+            },
+
+            sendMessage() {
+                const input = document.getElementById('message-input');
+                const text = input.value.trim();
+                if (!text || !this.state.currentChatUser) return;
+                
+                const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                this.addMessageBubble('me', text, time);
+                
+                if (!this.state.messages[this.state.currentChatUser.id]) {
+                    this.state.messages[this.state.currentChatUser.id] = [];
+                }
+                this.state.messages[this.state.currentChatUser.id].push({ from: 'me', text, time });
+                
+                input.value = '';
+                
+                // Auto-reply
+                setTimeout(() => {
+                    const replies = ['Haha nice!', 'Same here!', 'Want to grab a drink?', 'Love that!', '😂'];
+                    const reply = replies[Math.floor(Math.random() * replies.length)];
+                    this.addMessageBubble('them', reply, time);
+                    this.state.messages[this.state.currentChatUser.id].push({ from: 'them', text: reply, time });
+                }, 2000);
+            },
+
+            handleMessageKey(e) {
+                if (e.key === 'Enter') this.sendMessage();
+            },
+
+            toggleAIHelp() {
+                const modal = document.getElementById('ai-modal');
+                modal.classList.toggle('hidden');
+            },
+
+            copyAI(text) {
+                navigator.clipboard.writeText(text);
+                document.getElementById('message-input').value = text;
+                this.toggleAIHelp();
+                this.showToast('Copied to clipboard!');
+            },
+
+            surpriseAI() {
+                const surprises = [
+                    'If you could only drink one cocktail forever, what would it be?',
+                    'What\'s your guilty pleasure song?',
+                    'Beach party or rooftop bar?',
+                    'What\'s the worst pickup line you\'ve heard?',
+                    'Tequila or Whiskey?'
+                ];
+                const random = surprises[Math.floor(Math.random() * surprises.length)];
+                this.copyAI(random);
+            },
+
+            // ================= MESSAGES LIST =================
+            renderConversations() {
+                const newMatchesContainer = document.getElementById('new-matches');
+                const conversationsContainer = document.getElementById('conversations-list');
+                
+                // New matches
+                newMatchesContainer.innerHTML = this.state.matches.slice(-3).map(user => `
+                    <div onclick="app.openChat(app.users.find(u => u.id === ${user.id}))" class="flex flex-col items-center gap-2 cursor-pointer">
+                        <div class="w-16 h-16 rounded-full p-0.5 bg-gradient-to-br from-yellow-500 to-orange-500">
+                            <img src="${user.photo}" class="w-full h-full rounded-full object-cover border-2 border-black">
+                        </div>
+                        <span class="text-white text-xs">${user.name}</span>
+                    </div>
+                `).join('');
+                
+                // Conversations
+                if (this.state.matches.length > 0) {
+                    conversationsContainer.innerHTML = this.state.matches.map(user => {
+                        const lastMsg = this.state.messages[user.id]?.slice(-1)[0];
+                        return `
+                            <div onclick="app.openChat(app.users.find(u => u.id === ${user.id}))" class="glass rounded-xl p-4 flex items-center gap-3 border border-gray-800 press-effect cursor-pointer">
+                                <div class="relative">
+                                    <img src="${user.photo}" class="w-14 h-14 rounded-full object-cover">
+                                    <div class="online-dot"></div>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <h4 class="text-white font-bold">${user.name}</h4>
+                                        <span class="text-gray-500 text-xs">Now</span>
+                                    </div>
+                                    <p class="text-gray-400 text-sm truncate">${lastMsg ? lastMsg.text : 'New match! Say hello 👋'}</p>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            },
+
+            // ================= EXPLORE =================
+            renderExplore() {
+                const grid = document.getElementById('explore-grid');
+                
+                if (this.explorePosts.length === 0) {
+                    document.getElementById('explore-empty').classList.remove('hidden');
+                    return;
+                }
+                
+                grid.innerHTML = this.explorePosts.map(post => `
+                    <div onclick="app.viewExplorePost(${post.id})" class="aspect-square relative cursor-pointer overflow-hidden group">
+                        <img src="${post.image}" class="w-full h-full object-cover transition-transform group-hover:scale-110">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div class="absolute bottom-2 left-2 right-2">
+                                <div class="flex items-center gap-2">
+                                    <img src="${post.avatar}" class="w-6 h-6 rounded-full">
+                                    <span class="text-white text-xs font-medium">${post.user}</span>
+                                </div>
+                                <p class="text-yellow-500 text-[10px] mt-1">${post.venue} • ${post.views} views</p>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            },
+
+            viewExplorePost(id) {
+                const post = this.explorePosts.find(p => p.id === id);
+                if (!post) return;
+                
+                document.getElementById('viewer-image').src = post.image;
+                document.getElementById('viewer-avatar').src = post.avatar;
+                document.getElementById('viewer-name').textContent = post.user;
+                document.getElementById('viewer-venue').textContent = post.venue;
+                
+                document.getElementById('explore-viewer').classList.remove('hidden');
+                document.getElementById('explore-viewer').classList.add('flex');
+            },
+
+            closeExploreViewer() {
+                document.getElementById('explore-viewer').classList.add('hidden');
+                document.getElementById('explore-viewer').classList.remove('flex');
+            },
+
+            openCamera() {
+                this.showToast('Camera would open here');
+            },
+
+            // ================= SETTINGS =================
+            showSettings() {
+                document.getElementById('settings-modal').classList.remove('hidden');
+                document.getElementById('settings-modal').classList.add('flex');
+            },
+
+            closeSettings() {
+                document.getElementById('settings-modal').classList.add('hidden');
+                document.getElementById('settings-modal').classList.remove('flex');
+            },
+
+            toggleSwitch(el) {
+                el.classList.toggle('active');
+            },
+
+            showSafety() {
+                document.getElementById('safety-modal').classList.remove('hidden');
+                document.getElementById('safety-modal').classList.add('flex');
+            },
+
+            closeSafety() {
+                document.getElementById('safety-modal').classList.add('hidden');
+                document.getElementById('safety-modal').classList.remove('flex');
+            },
+
+            emergencyCall() {
+                this.showToast('Calling emergency services...');
+            },
+
+            shareLocation() {
+                this.showToast('Location shared with emergency contacts');
+            },
+
+            bookRide() {
+                this.showToast('Opening Grab...');
+            },
+
+            showPremium() {
+                this.showToast('Premium features coming soon!');
+            },
+
+            showVerificationStatus() {
+                this.showToast('You are verified! ✅');
+            },
+
+            showEditProfile() {
+                this.showToast('Edit profile coming soon!');
+            },
+
+            editPhone() { this.showToast('Edit phone coming soon!'); },
+            editEmail() { this.showToast('Edit email coming soon!'); },
+            changePassword() { this.showToast('Change password coming soon!'); },
+            manageEmergencyContacts() { this.showToast('Emergency contacts coming soon!'); },
+            showHelp() { this.showToast('Help center coming soon!'); },
+            contactSupport() { this.showToast('Opening email...'); },
+            showGuidelines() { this.showToast('Community guidelines coming soon!'); },
+            
+            logout() {
+                if (confirm('Are you sure you want to log out?')) {
+                    location.reload();
+                }
+            },
+            
+            pauseAccount() {
+                this.showToast('Account paused!');
+            },
+            
+            deleteAccount() {
+                if (confirm('Type DELETE to confirm account deletion. This cannot be undone!')) {
+                    this.showToast('Account deleted');
+                    setTimeout(() => location.reload(), 1500);
+                }
+            },
+
+            // ================= UTILS =================
+            showToast(msg) {
+                const toast = document.getElementById('toast');
+                document.getElementById('toast-msg').textContent = msg;
+                toast.classList.remove('-translate-y-20', 'opacity-0');
+                
+                setTimeout(() => {
+                    toast.classList.add('-translate-y-20', 'opacity-0');
+                }, 3000);
+            },
+
+            bookEvent(name) {
+                this.showToast(`Booked: ${name}`);
+            },
+
+            showNotifications() {
+                this.showToast('No new notifications');
+            }
+        };
+
+        // Initialize
+        window.onload = () => app.init();
+    </script>
+</body>
+</html>
